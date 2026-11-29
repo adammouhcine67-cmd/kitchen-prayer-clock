@@ -78,6 +78,18 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 .svol{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .svol button{height:64px;border:0;border-radius:18px;background:var(--card);color:var(--ink);font-size:26px}
 .svol button.run{outline:2px solid #ff4e45}
+.vol{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--card);border-radius:18px;padding:8px 8px 8px 14px;min-height:64px}
+.vol .vi{font-size:20px}
+.vol .vnum{min-width:3.2em;text-align:right;font-size:18px;font-variant-numeric:tabular-nums}
+.vmute{width:48px;height:48px;flex:none;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font-size:20px}
+.vmute.run{outline:2px solid var(--blue)}
+.vslider{flex:1;min-width:0;height:44px;-webkit-appearance:none;appearance:none;background:transparent;touch-action:pan-y}
+.vslider::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--blue) var(--p,30%),#2b3040 var(--p,30%))}
+.vslider::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.vslider::-moz-range-track{height:10px;border-radius:5px;background:#2b3040}
+.vslider::-moz-range-progress{height:10px;border-radius:5px;background:var(--blue)}
+.vslider::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:#fff}
+.sremote .vol{margin-top:0}
 .shint{margin:0;text-align:center;color:var(--mute);font-size:13px}
 #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important;z-index:30}
 .note{color:var(--mute);font-size:13px;margin:24px 4px 0;line-height:1.5}
@@ -102,9 +114,12 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 <button class="sm" data-pc="prev" aria-label="Previous">⏮</button>
 <button class="sm" data-pc="play" aria-label="Play or pause">⏯</button>
 <button class="sm" data-pc="next" aria-label="Next">⏭</button>
-<button class="sm" data-pc="voldown" aria-label="Volume down">🔉</button>
-<button class="sm" data-pc="mute" aria-label="Mute">🔇</button>
-<button class="sm" data-pc="volup" aria-label="Volume up">🔊</button>
+</div>
+<div class="vol">
+<span class="vi">🔊</span>
+<input type="range" class="vslider" min="0" max="100" step="1" value="30" aria-label="PC volume">
+<b class="vnum">30%</b>
+<button class="vmute" data-pc="mute" aria-label="Mute">🔇</button>
 </div>
 
 <h2>Sleep timer</h2>
@@ -151,10 +166,11 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 <button class="sbig" data-pc="up"><span class="ar">⬆</span>Previous</button>
 <button class="sbig mid" data-pc="space"><span class="ar">⏯</span>Pause / play</button>
 <button class="sbig" data-pc="down"><span class="ar">⬇</span>Next</button>
-<div class="svol">
-<button data-pc="voldown" aria-label="Volume down">🔉</button>
-<button data-pc="mute" aria-label="Mute">🔇</button>
-<button data-pc="volup" aria-label="Volume up">🔊</button>
+<div class="vol">
+<span class="vi">🔊</span>
+<input type="range" class="vslider" min="0" max="100" step="1" value="30" aria-label="PC volume">
+<b class="vnum">30%</b>
+<button class="vmute" data-pc="mute" aria-label="Mute">🔇</button>
 </div>
 <p class="shint">Tip: swipe up on the screen for the next short, swipe down to go back</p>
 </div>
@@ -178,7 +194,7 @@ const SEQ = {
   youtube:'signin,hky', spotify:'signin,hko', discord:'signin,hkk'
 };
 // these only make sense while the PC is on
-const NEEDS_AWAKE = ['up','down','space','play','next','prev','volup','voldown','mute','close','t15','t30','t60','t0'];
+const NEEDS_AWAKE = ['vol','up','down','space','play','next','prev','volup','voldown','mute','close','t15','t30','t60','t0'];
 // buttons that also switch the room iPad to the same mode
 const MODE = { ready:'gaming', sleep:'sleep', adamacct:'adam', dadacct:'dad' };
 const MSG = { ready:'Getting your PC ready…', wake:'Waking the PC…', sleep:'Putting the PC to sleep…', cod:'Launching Call of Duty…', chrome:'Opening Chrome…', adamacct:"Switching to Adam's account…", dadacct:"Switching to Dad's account…", dad:"Dad's account, then Mortal Shell…",
@@ -189,7 +205,7 @@ const MSG = { ready:'Getting your PC ready…', wake:'Waking the PC…', sleep:'
 // roughly how long each action keeps the PC Helper busy (ms), so we don't send another on top
 const BUSY = { ready:60000, dad:75000, adamacct:32000, dadacct:32000, wake:8000, cod:14000, chrome:14000, sleep:4000,
   play:700, next:700, prev:700, volup:700, voldown:700, mute:700, close:2000, t15:1500, t30:1500, t60:1500, t0:1500,
-  youtube:12000, spotify:12000, discord:12000, up:500, down:500, space:500 };
+  youtube:12000, spotify:12000, discord:12000, up:500, down:500, space:500, vol:2800 };
 
 const $ = id => document.getElementById(id);
 let sb = null, kchan = null, chan = null, online = false, awake = false, seen = 0, busyUntil = 0, busyBtn = null;
@@ -264,6 +280,27 @@ function sendKitchen(text){
 }
 document.querySelectorAll('[data-msg]').forEach(b => { b.onclick = () => sendKitchen(b.dataset.msg); });
 $('msgf').addEventListener('submit', e => { e.preventDefault(); sendKitchen($('msg').value); $('msg').value = ''; $('msg').blur(); });
+
+// ---- exact volume slider (one value, shown in the main app and in Shorts mode) ----
+// the PC script sets Windows to exactly this %: V then 3 digits, e.g. hkv,hk0,hk4,hk5 = 45%
+const sliders = document.querySelectorAll('.vslider'), nums = document.querySelectorAll('.vnum');
+let vol = 30, volT = null;
+try { const s = parseInt(localStorage.getItem('pcVol'), 10); if (s >= 0 && s <= 100) vol = s; } catch (e) {}
+function showVol(v){ sliders.forEach(s => { s.value = v; s.style.setProperty('--p', v + '%'); }); nums.forEach(n => { n.textContent = v + '%'; }); }
+function sendVol(el){
+  clearTimeout(volT);
+  const wait = Math.max(0, busyUntil - Date.now());
+  volT = setTimeout(() => {
+    SEQ.vol = 'hkv,' + String(vol).padStart(3, '0').split('').map(d => 'hk' + d).join(',');
+    MSG.vol = '🔊 Volume ' + vol + '%';
+    send('vol', el);
+  }, wait + 60);
+}
+sliders.forEach(s => {
+  s.addEventListener('input', () => { vol = +s.value; showVol(vol); });
+  s.addEventListener('change', () => { vol = +s.value; showVol(vol); try { localStorage.setItem('pcVol', vol); } catch (e) {} sendVol(s); });
+});
+showVol(vol);
 
 // ---- Shorts mode: a full-screen remote (it only presses keys, it doesn't open anything) ----
 const sr = $('sremote');
