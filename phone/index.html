@@ -61,6 +61,13 @@ h2{font-size:13px;font-weight:600;color:var(--mute);margin:22px 4px 10px}
 .msgf{display:flex;gap:8px;margin-top:8px}
 .msgf input{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid #2b3040;background:var(--card);color:var(--ink);font-size:16px;font-family:inherit;padding:0 14px;-webkit-user-select:text;user-select:text}
 .msgf button{height:48px;border:0;border-radius:14px;padding:0 18px;background:var(--blue);color:#fff;font-weight:600;font-size:16px;font-family:inherit}
+main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
+.shorts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:min(488px,calc(100% - 32px));display:flex;align-items:center;gap:8px;padding:8px;border-radius:22px;background:rgba(30,33,44,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.45);z-index:5}
+.shorts .sl{font-weight:700;font-size:14px;padding:0 8px 0 10px;color:#ff4e45}
+.shorts button{flex:1;height:56px;border:0;border-radius:16px;background:var(--card2);color:var(--ink);font-size:24px;cursor:pointer;transition:transform .1s}
+.shorts button:active{transform:scale(.92)}
+.shorts button.run{outline:2px solid #ff4e45}
+#toast{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important}
 .note{color:var(--mute);font-size:13px;margin:24px 4px 0;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.btn,.btn.run::after,#toast{transition:none;animation:none}}
 </style>
@@ -125,6 +132,13 @@ h2{font-size:13px;font-weight:600;color:var(--mute);margin:22px 4px 10px}
 <p class="note">Gaming, Sleep, Adam and Dad also switch your room iPad to the same mode. Works from anywhere through your PC Helper. Long actions like Gaming take about a minute, so tap once and wait. Add this page to your Home Screen: Share → Add to Home Screen.</p>
 </main>
 
+<nav class="shorts" aria-label="YouTube Shorts controls">
+<span class="sl">Shorts</span>
+<button data-pc="up" aria-label="Previous short">⬆️</button>
+<button data-pc="space" aria-label="Pause or play">⏯</button>
+<button data-pc="down" aria-label="Next short">⬇️</button>
+</nav>
+
 <div id="toast"></div>
 <div class="confirm" id="confirm"><div class="sheet"><p id="cq"></p><div class="row"><button id="cno">Cancel</button><button class="go" id="cyes">Do it</button></div></div></div>
 
@@ -144,17 +158,18 @@ const SEQ = {
   youtube:'signin,hky', spotify:'signin,hko', discord:'signin,hkk'
 };
 // these only make sense while the PC is on
-const NEEDS_AWAKE = ['play','next','prev','volup','voldown','mute','close','t15','t30','t60','t0'];
+const NEEDS_AWAKE = ['up','down','space','play','next','prev','volup','voldown','mute','close','t15','t30','t60','t0'];
 // buttons that also switch the room iPad to the same mode
 const MODE = { ready:'gaming', sleep:'sleep', adamacct:'adam', dadacct:'dad' };
 const MSG = { ready:'Getting your PC ready…', wake:'Waking the PC…', sleep:'Putting the PC to sleep…', cod:'Launching Call of Duty…', chrome:'Opening Chrome…', adamacct:"Switching to Adam's account…", dadacct:"Switching to Dad's account…", dad:"Dad's account, then Mortal Shell…",
   play:'⏯', next:'⏭ Next', prev:'⏮ Previous', volup:'🔊 Louder', voldown:'🔉 Quieter', mute:'🔇 Mute on/off', close:'Closing the app in front…',
   t15:'PC sleeps in 15 min', t30:'PC sleeps in 30 min', t60:'PC sleeps in 1 hour', t0:'Sleep timer cancelled',
-  youtube:'Opening YouTube…', spotify:'Opening Spotify…', discord:'Opening Discord…' };
+  youtube:'Opening YouTube…', spotify:'Opening Spotify…', discord:'Opening Discord…',
+  up:'⬆️ Previous short', down:'⬇️ Next short', space:'⏯ Pause / play' };
 // roughly how long each action keeps the PC Helper busy (ms), so we don't send another on top
 const BUSY = { ready:60000, dad:75000, adamacct:32000, dadacct:32000, wake:8000, cod:14000, chrome:14000, sleep:4000,
   play:700, next:700, prev:700, volup:700, voldown:700, mute:700, close:2000, t15:1500, t30:1500, t60:1500, t0:1500,
-  youtube:12000, spotify:12000, discord:12000 };
+  youtube:12000, spotify:12000, discord:12000, up:500, down:500, space:500 };
 
 const $ = id => document.getElementById(id);
 let sb = null, kchan = null, chan = null, online = false, awake = false, seen = 0, busyUntil = 0, busyBtn = null;
