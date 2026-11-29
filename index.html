@@ -113,6 +113,7 @@ main{flex:1;display:flex;align-items:center;min-height:0;margin:8px 0 16px}
 /* hidden = moved fully off-screen (old iPads let invisible frames steal taps) */
 .ic-wrap.off{left:-20000px;right:auto;width:100%;visibility:hidden;pointer-events:none}
 .ic-wrap iframe{border:0;width:100%;height:100%;display:block}
+.ic-x{position:absolute;top:12px;right:12px;z-index:26;width:54px;height:54px;border-radius:27px;border:1px solid rgba(255,255,255,.25);background:rgba(20,24,32,.9);color:#fff;font-size:24px;cursor:pointer}
 .pc-btn{height:46px;border-radius:23px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:17px;font-weight:600;padding:0 16px;margin-right:10px;cursor:pointer}
 .pc-big{display:block;width:100%;font-size:22px;font-weight:600;color:#fff;border:0;border-radius:16px;padding:20px;margin:10px 0;cursor:pointer}
 .hidden{display:none!important}
@@ -437,7 +438,7 @@ body[data-p],body{--kacc:#5eb0ff;--kacc2:#7c5cff}
  <button id="stopAlarm">Stop</button>
 </div>
 
-<div class="ic-wrap" id="icWrap"><iframe id="icFrame" title="Intercom" allow="microphone; autoplay"></iframe></div>
+<div class="ic-wrap off" id="icWrap"><button class="ic-x" id="icX">✕</button><iframe id="icFrame" title="Intercom" allow="microphone; autoplay"></iframe></div>
 
 <div class="ai hidden" id="aiSheet">
  <div class="ai-top"><div class="ai-brand">JARVIS</div><button class="ai-x" id="aiClose" aria-label="Close">✕</button></div>
@@ -824,10 +825,21 @@ function makeChime() {
   for (i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, Array.prototype.slice.call(bytes.subarray(i, i + CH)));
   return 'data:audio/wav;base64,' + btoa(bin);
 }
+// the intercom runs hidden; the first tap anywhere starts it (it used to cover the whole screen until tapped,
+// and on the old iPad that cover could stay dark = "blank page")
+var icStarted = false;
+function startIntercom() {
+  if (icStarted) return;
+  try {
+    var d = $('icFrame').contentWindow.document, b = d.getElementById('startBtn');
+    if (b) { icStarted = true; b.click(); }
+  } catch (e) {}
+}
 function unlockAudio() {
   if (unlocked) return;
   unlocked = true;
   $('soundBanner').classList.add('hidden');
+  startIntercom();
   try { if (window.speechSynthesis) { var su = new SpeechSynthesisUtterance(' '); su.volume = 0; window.speechSynthesis.speak(su); } } catch (e) {}
   try {
     player.src = chimeURI; player.muted = true;
@@ -1419,9 +1431,11 @@ function pcSend(a, msg) {
 $('icFrame').src = 'intercom/?room=downstairs';
 function openIc(e) { if (e && e.preventDefault) e.preventDefault(); $('icWrap').classList.remove('off'); }
 $('openIc').onclick = openIc;
+$('icX').onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); $('icWrap').classList.add('off'); };
 $('openIc').addEventListener('touchend', openIc, false);
 window.addEventListener('message', function (e) {
   var d = e.data || {};
+  if (d.intercom === 'started') icStarted = true;
   if (d.intercom === 'started' || d.intercom === 'close') $('icWrap').classList.add('off');
   else if (d.intercom === 'incoming') $('icWrap').classList.remove('off');
 }, false);
@@ -1445,7 +1459,7 @@ setInterval(loadWeather, 15 * 60 * 1000);
 <script>
 /* auto-update: every 5 min, look for a newer version of this page and reload (home-screen apps keep old copies otherwise) */
 (function () {
-  var PAGE_VER = '2026-11-23f';
+  var PAGE_VER = '2026-11-29a';
   function busy() { var a = document.getElementsByTagName('audio'); for (var i = 0; i < a.length; i++) if (!a[i].paused) return true; return false; }
   function check() {
     var x = new XMLHttpRequest();
