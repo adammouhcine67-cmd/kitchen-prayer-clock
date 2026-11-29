@@ -159,6 +159,11 @@
       if (p.ack && waiting[p.ack]) { clearTimeout(waiting[p.ack]); delete waiting[p.ack]; }
       pcPill();
     });
+    // the phone app (phone/) sets the room mode too, so this iPad shows the same mode
+    pcChan.on('broadcast', { event: 'room-mode' }, function (m) {
+      var md = (m.payload || {}).mode;
+      if (md === 'none' || MODE_PC[md]) { modeAt = Date.now(); setMode(md, true); }
+    });
     pcChan.subscribe(function (st) { pcOnline = st === 'SUBSCRIBED'; if (pcOnline) pcChan.send({ type: 'broadcast', event: 'pc', payload: { a: 'status' } }); pcPill(); });
   }
   function pcPill() {
