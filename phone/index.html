@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PC Remote">
+<meta name="theme-color" content="#0d0f14">
+<link rel="apple-touch-icon" href="icon.png">
+<title>PC Remote</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#0d0f14;--card:#171a22;--card2:#1f2330;--ink:#f2f4f8;--mute:#8a91a3;--green:#34d27b;--amber:#f5b83d;--red:#ff5d5d;--blue:#4d8dff;--purple:#9b6bff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+h1{font-size:28px;margin:0;letter-spacing:-.02em}
+.pill{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.pill.on .dot{background:var(--green);box-shadow:0 0 10px var(--green)}
+.pill.sleep .dot{background:var(--amber)}
+.pill.off .dot{background:var(--red)}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:22px 4px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{position:relative;border:0;border-radius:20px;padding:18px 16px;min-height:104px;text-align:left;color:var(--ink);background:var(--card);font:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.96)}
+.btn .ic{font-size:28px;line-height:1}
+.btn b{font-size:17px;display:block}
+.btn small{color:var(--mute);font-size:13px;display:block;margin-top:2px}
+.btn.big{grid-column:1/-1;min-height:120px;background:linear-gradient(135deg,#3b2a8f,#6b3fd6);}
+.btn.big small{color:#d9ccff}
+.btn.wake{background:linear-gradient(135deg,#14532d,#1f8a4c)}
+.btn.wake small{color:#c4f2d6}
+.btn.sleepb{background:linear-gradient(135deg,#3a2a0c,#7a5410)}
+.btn.sleepb small{color:#f6dfae}
+.btn.dad{background:var(--card2)}
+.btn[disabled]{opacity:.45}
+.btn.run::after{content:"";position:absolute;top:14px;right:14px;width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%) translateY(20px);background:#fff;color:#111;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.confirm{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+.confirm.show{display:flex}
+.sheet{background:var(--card);border-radius:22px;padding:20px;width:100%;max-width:520px}
+.sheet p{margin:0 0 16px;font-size:17px}
+.sheet .row{display:flex;gap:10px}
+.sheet button{flex:1;min-height:52px;border:0;border-radius:14px;font:600 17px/1 inherit;font-family:inherit;color:var(--ink);background:var(--card2)}
+.sheet button.go{background:var(--blue)}
+.btn.danger{background:#2a1517}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.row4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sm{border:0;border-radius:16px;min-height:64px;font-size:26px;background:var(--card);color:var(--ink);cursor:pointer;transition:transform .1s}
+.sm:active,.chip:active{transform:scale(.94)}
+.chip{border:0;border-radius:14px;min-height:48px;padding:0 10px;font-weight:600;font-size:15px;font-family:inherit;background:var(--card);color:var(--ink);cursor:pointer}
+.chip.off{color:var(--mute)}
+.sm.run,.chip.run{outline:2px solid var(--blue)}
+.msgf{display:flex;gap:8px;margin-top:8px}
+.msgf input{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid #2b3040;background:var(--card);color:var(--ink);font-size:16px;font-family:inherit;padding:0 14px;-webkit-user-select:text;user-select:text}
+.msgf button{height:48px;border:0;border-radius:14px;padding:0 18px;background:var(--blue);color:#fff;font-weight:600;font-size:16px;font-family:inherit}
+.note{color:var(--mute);font-size:13px;margin:24px 4px 0;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.btn,.btn.run::after,#toast{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>PC Remote</h1>
+<div class="pill" id="pill"><span class="dot"></span><span id="pillT">Connecting…</span></div>
+</header>
+
+<div class="grid">
+<button class="btn big" data-pc="ready"><span class="ic">🎮</span><span><b>Gaming</b><small>Adam's account · Chrome + Call of Duty</small></span></button>
+<button class="btn wake" data-pc="wake"><span class="ic">⚡</span><span><b>Wake PC</b><small>Turn on and sign in</small></span></button>
+<button class="btn sleepb" data-pc="sleep" data-ask="Put the PC to sleep?"><span class="ic">🌙</span><span><b>Sleep</b><small>PC goes to sleep</small></span></button>
+</div>
+
+<h2>Music &amp; volume</h2>
+<div class="row3">
+<button class="sm" data-pc="prev" aria-label="Previous">⏮</button>
+<button class="sm" data-pc="play" aria-label="Play or pause">⏯</button>
+<button class="sm" data-pc="next" aria-label="Next">⏭</button>
+<button class="sm" data-pc="voldown" aria-label="Volume down">🔉</button>
+<button class="sm" data-pc="mute" aria-label="Mute">🔇</button>
+<button class="sm" data-pc="volup" aria-label="Volume up">🔊</button>
+</div>
+
+<h2>Sleep timer</h2>
+<div class="row4">
+<button class="chip" data-pc="t15">15 min</button>
+<button class="chip" data-pc="t30">30 min</button>
+<button class="chip" data-pc="t60">1 hour</button>
+<button class="chip off" data-pc="t0">Cancel</button>
+</div>
+
+<h2>Open an app</h2>
+<div class="grid">
+<button class="btn" data-pc="cod"><span class="ic">🔫</span><span><b>Call of Duty</b><small>Just the game</small></span></button>
+<button class="btn" data-pc="chrome"><span class="ic">🌐</span><span><b>Chrome</b><small>On the 2nd monitor</small></span></button>
+<button class="btn" data-pc="youtube"><span class="ic">▶️</span><span><b>YouTube</b><small>In your browser</small></span></button>
+<button class="btn" data-pc="spotify"><span class="ic">🎧</span><span><b>Spotify</b><small>App or web</small></span></button>
+<button class="btn" data-pc="discord"><span class="ic">💬</span><span><b>Discord</b><small>App or web</small></span></button>
+<button class="btn danger" data-pc="close" data-ask="Close the app that's in front (like the game)? Unsaved stuff is lost."><span class="ic">✖️</span><span><b>Close game</b><small>Closes the app in front</small></span></button>
+</div>
+
+<h2>Switch account</h2>
+<div class="grid">
+<button class="btn" data-pc="adamacct" data-ask="Switch the PC to Adam's account?"><span class="ic">🙋</span><span><b>Adam</b><small>Switch only</small></span></button>
+<button class="btn dad" data-pc="dadacct" data-ask="Switch the PC to Dad's account?"><span class="ic">👨</span><span><b>Dad</b><small>Switch only</small></span></button>
+<button class="btn dad big" style="background:var(--card2)" data-pc="dad" data-ask="Switch to Dad's account and open Mortal Shell?"><span class="ic">⚔️</span><span><b>Dad + Mortal Shell</b><small style="color:var(--mute)">Switch to Dad's account, then start the game</small></span></button>
+</div>
+
+<h2>Message the kitchen</h2>
+<div class="row2">
+<button class="chip" data-msg="Coming down!">Coming down!</button>
+<button class="chip" data-msg="Can you bring me a snack? 🙏">Snack please 🙏</button>
+<button class="chip" data-msg="Is dinner ready?">Dinner ready?</button>
+<button class="chip" data-msg="5 more minutes, finishing my game">5 more minutes</button>
+</div>
+<form class="msgf" id="msgf"><input id="msg" type="text" maxlength="140" placeholder="Type a message…" autocomplete="off" aria-label="Message to the kitchen"><button type="submit">Send</button></form>
+
+<p class="note">Gaming, Sleep, Adam and Dad also switch your room iPad to the same mode. Works from anywhere through your PC Helper. Long actions like Gaming take about a minute, so tap once and wait. Add this page to your Home Screen: Share → Add to Home Screen.</p>
+</main>
+
+<div id="toast"></div>
+<div class="confirm" id="confirm"><div class="sheet"><p id="cq"></p><div class="row"><button id="cno">Cancel</button><button class="go" id="cyes">Do it</button></div></div></div>
+
+<script>
+{
+// Same channel, key and key sequences as the room page (room/index.html), so both stay in step.
+const SB_URL = 'https://kughalejiydqtseuyrni.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1Z2hhbGVqaXlkcXRzZXV5cm5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MzY1NTAsImV4cCI6MjA5NjIxMjU1MH0.Eti8hM2qhHJnhaDmzVR0I2K7zOEiK8H2KEBJeWJiLE8';
+const SEQ = {
+  ready:    'wake,w1000,winl,w2500,space,w1500,enter,w8000,hotf9,w10000,enter,w3000,enter,w3000,enter,w20000,hotf9',
+  dad:      'wake,w1000,winl,w2500,space,w1500,enter,w8000,hotf6,w10000,enter,w3000,enter,w3000,enter,w25000,hotf6,w15000,hotf6',
+  adamacct: 'wake,w1000,winl,w2500,space,w1500,enter,w8000,hotf9,w300,hotf9,w10000,enter,w3000,enter,w3000,enter',
+  dadacct:  'wake,w1000,winl,w2500,space,w1500,enter,w8000,hotf6,w300,hotf6,w10000,enter,w3000,enter,w3000,enter',
+  // phone extras: "hk" + key = Ctrl+Alt+Shift+key, caught by the PC's key listener
+  play:'hkp', next:'hkn', prev:'hkb', volup:'hku', voldown:'hkj', mute:'hkm', close:'hkq',
+  t15:'hk1', t30:'hk3', t60:'hk6', t0:'hk0',
+  youtube:'signin,hky', spotify:'signin,hko', discord:'signin,hkk'
+};
+// these only make sense while the PC is on
+const NEEDS_AWAKE = ['play','next','prev','volup','voldown','mute','close','t15','t30','t60','t0'];
+// buttons that also switch the room iPad to the same mode
+const MODE = { ready:'gaming', sleep:'sleep', adamacct:'adam', dadacct:'dad' };
+const MSG = { ready:'Getting your PC ready…', wake:'Waking the PC…', sleep:'Putting the PC to sleep…', cod:'Launching Call of Duty…', chrome:'Opening Chrome…', adamacct:"Switching to Adam's account…", dadacct:"Switching to Dad's account…", dad:"Dad's account, then Mortal Shell…",
+  play:'⏯', next:'⏭ Next', prev:'⏮ Previous', volup:'🔊 Louder', voldown:'🔉 Quieter', mute:'🔇 Mute on/off', close:'Closing the app in front…',
+  t15:'PC sleeps in 15 min', t30:'PC sleeps in 30 min', t60:'PC sleeps in 1 hour', t0:'Sleep timer cancelled',
+  youtube:'Opening YouTube…', spotify:'Opening Spotify…', discord:'Opening Discord…' };
+// roughly how long each action keeps the PC Helper busy (ms), so we don't send another on top
+const BUSY = { ready:60000, dad:75000, adamacct:32000, dadacct:32000, wake:8000, cod:14000, chrome:14000, sleep:4000,
+  play:700, next:700, prev:700, volup:700, voldown:700, mute:700, close:2000, t15:1500, t30:1500, t60:1500, t0:1500,
+  youtube:12000, spotify:12000, discord:12000 };
+
+const $ = id => document.getElementById(id);
+let sb = null, kchan = null, chan = null, online = false, awake = false, seen = 0, busyUntil = 0, busyBtn = null;
+const waiting = {};
+
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2600); }
+
+function pill(){
+  const fresh = Date.now() - seen < 45000, p = $('pill');
+  p.className = 'pill ' + (!online || !fresh ? 'off' : awake ? 'on' : 'sleep');
+  $('pillT').textContent = !online ? 'Offline' : !fresh ? 'Helper not seen' : awake ? 'PC on' : 'PC asleep';
+}
+
+function connect(){
+  if (!window.supabase) { $('pillT').textContent = 'No internet'; return; }
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
+  kchan = sb.channel('home-intercom', { config: { broadcast: { self: false } } });
+  kchan.subscribe();
+  chan = sb.channel('home-pc', { config: { broadcast: { self: false } } });
+  chan.on('broadcast', { event: 'pc-status' }, m => {
+    const p = m.payload || {}; seen = Date.now(); awake = !!p.bt;
+    if (p.ack && waiting[p.ack]) { clearTimeout(waiting[p.ack]); delete waiting[p.ack]; }
+    pill();
+  });
+  chan.subscribe(st => { online = st === 'SUBSCRIBED'; if (online) ping(); pill(); });
+}
+function ping(){ if (online && chan) chan.send({ type:'broadcast', event:'pc', payload:{ a:'status' } }); }
+setInterval(()=>{ ping(); pill(); }, 20000);
+document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) { ping(); pill(); } });
+
+function setBusy(btn, ms){
+  busyUntil = Date.now() + ms; busyBtn = btn; btn.classList.add('run');
+  setTimeout(()=>{ if (busyBtn === btn) { btn.classList.remove('run'); busyBtn = null; } }, ms);
+}
+
+function send(a, btn){
+  if (!chan || !online) { toast("Can't reach the PC Helper"); return; }
+  if (Date.now() < busyUntil) { toast('Still working on the last one…'); return; }
+  if (NEEDS_AWAKE.includes(a) && Date.now() - seen < 45000 && !awake) { toast('The PC is asleep. Tap Wake PC first.'); return; }
+  const id = Math.random().toString(36).slice(2, 8);
+  const payload = SEQ[a] ? { a:'seq', s:SEQ[a], id } : { a, id };
+  chan.send({ type:'broadcast', event:'pc', payload });
+  if (MODE[a]) chan.send({ type:'broadcast', event:'room-mode', payload:{ mode: MODE[a] } });
+  if (navigator.vibrate) navigator.vibrate(15);
+  toast(MSG[a] || 'Sent');
+  setBusy(btn, BUSY[a] || 8000);
+  waiting[id] = setTimeout(()=>{ delete waiting[id]; busyUntil = 0; btn.classList.remove('run'); toast("The PC Helper didn't answer. Is it plugged in?"); }, 6000);
+}
+
+let pending = null;
+function ask(q, fn){ $('cq').textContent = q; pending = fn; $('confirm').classList.add('show'); }
+$('cno').onclick = ()=>{ $('confirm').classList.remove('show'); pending = null; };
+$('cyes').onclick = ()=>{ $('confirm').classList.remove('show'); if (pending) pending(); pending = null; };
+$('confirm').onclick = e => { if (e.target.id === 'confirm') $('cno').onclick(); };
+
+document.querySelectorAll('[data-pc]').forEach(b => {
+  b.onclick = () => {
+    const a = b.dataset.pc, q = b.dataset.ask;
+    if (q) ask(q, ()=>send(a, b)); else send(a, b);
+  };
+});
+
+// ---- messages to the kitchen display (same intercom channel the room iPad uses) ----
+function sendKitchen(text){
+  text = String(text || '').trim();
+  if (!text) return;
+  if (!kchan || kchan.state !== 'joined') { toast("Can't reach the kitchen right now"); return; }
+  const id = Math.random().toString(36).slice(2, 10);
+  kchan.send({ type:'broadcast', event:'text', payload:{ id, from:'phone-' + id, fromRoom:'adam', toRoom:'downstairs', text, replyTo:null } });
+  if (navigator.vibrate) navigator.vibrate(15);
+  toast('Sent to the kitchen ✓');
+}
+document.querySelectorAll('[data-msg]').forEach(b => { b.onclick = () => sendKitchen(b.dataset.msg); });
+$('msgf').addEventListener('submit', e => { e.preventDefault(); sendKitchen($('msg').value); $('msg').value = ''; $('msg').blur(); });
+
+connect();
+}
+</script>
+</body>
+</html>
