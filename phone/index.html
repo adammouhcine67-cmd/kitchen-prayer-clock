@@ -7,113 +7,162 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PC Remote">
-<meta name="theme-color" content="#0d0f14">
+<meta name="theme-color" content="#0b0d12">
 <link rel="apple-touch-icon" href="icon.png">
 <title>PC Remote</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
-:root{--bg:#0d0f14;--card:#171a22;--card2:#1f2330;--ink:#f2f4f8;--mute:#8a91a3;--green:#34d27b;--amber:#f5b83d;--red:#ff5d5d;--blue:#4d8dff;--purple:#9b6bff}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-h1{font-size:28px;margin:0;letter-spacing:-.02em}
-.pill{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap}
+/* Layers (lowest to highest): page 0 · bottom bar 10 · Shorts remote 50 · confirm sheet 60 · toast 70 */
+:root{--bg:#0b0d12;--card:#151922;--card2:#1d2230;--line:rgba(255,255,255,.07);--ink:#f3f5f9;--mute:#8b93a7;
+  --green:#34d27b;--amber:#f5b83d;--red:#ff453a;--blue:#4d8dff;--yt:#ff3b30;--r:20px;
+  --sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:520px;margin:0 auto;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 118px)}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:30px;line-height:1.05;margin:0;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.pill{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap;flex:none}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}
 .pill.on .dot{background:var(--green);box-shadow:0 0 10px var(--green)}
 .pill.sleep .dot{background:var(--amber)}
 .pill.off .dot{background:var(--red)}
-h2{font-size:13px;font-weight:600;color:var(--mute);margin:22px 4px 10px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.btn{position:relative;border:0;border-radius:20px;padding:18px 16px;min-height:104px;text-align:left;color:var(--ink);background:var(--card);font:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:transform .1s,opacity .2s}
-.btn:active{transform:scale(.96)}
-.btn .ic{font-size:28px;line-height:1}
-.btn b{font-size:17px;display:block}
-.btn small{color:var(--mute);font-size:13px;display:block;margin-top:2px}
-.btn.big{grid-column:1/-1;min-height:120px;background:linear-gradient(135deg,#3b2a8f,#6b3fd6);}
-.btn.big small{color:#d9ccff}
-.btn.wake{background:linear-gradient(135deg,#14532d,#1f8a4c)}
-.btn.wake small{color:#c4f2d6}
-.btn.sleepb{background:linear-gradient(135deg,#3a2a0c,#7a5410)}
-.btn.sleepb small{color:#f6dfae}
-.btn.dad{background:var(--card2)}
-.btn[disabled]{opacity:.45}
-.btn.run::after{content:"";position:absolute;top:14px;right:14px;width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%) translateY(20px);background:#fff;color:#111;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
-#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.confirm{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
-.confirm.show{display:flex}
-.sheet{background:var(--card);border-radius:22px;padding:20px;width:100%;max-width:520px}
-.sheet p{margin:0 0 16px;font-size:17px}
-.sheet .row{display:flex;gap:10px}
-.sheet button{flex:1;min-height:52px;border:0;border-radius:14px;font:600 17px/1 inherit;font-family:inherit;color:var(--ink);background:var(--card2)}
-.sheet button.go{background:var(--blue)}
-.btn.danger{background:#2a1517}
-.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.row4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sm{border:0;border-radius:16px;min-height:64px;font-size:26px;background:var(--card);color:var(--ink);cursor:pointer;transition:transform .1s}
-.sm:active,.chip:active{transform:scale(.94)}
-.chip{border:0;border-radius:14px;min-height:48px;padding:0 10px;font-weight:600;font-size:15px;font-family:inherit;background:var(--card);color:var(--ink);cursor:pointer}
-.chip.off{color:var(--mute)}
-.sm.run,.chip.run{outline:2px solid var(--blue)}
+
+/* sections */
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:24px 4px 10px;letter-spacing:.01em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+
+/* big action tiles */
+.tile{position:relative;border-radius:var(--r);padding:16px;min-height:104px;text-align:left;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:10px;transition:transform .1s,opacity .2s}
+.tile:active{transform:scale(.97)}
+.tile .ic{font-size:28px;line-height:1}
+.tile b{font-size:17px;display:block}
+.tile small{color:var(--mute);font-size:13px;display:block;margin-top:2px}
+.tile.hero{grid-column:1/-1;min-height:118px;background:linear-gradient(135deg,#3b2a8f,#6b3fd6);border:0}
+.tile.hero small{color:#ddd2ff}
+.tile.wake{background:linear-gradient(135deg,#14532d,#1f8a4c);border:0}
+.tile.wake small{color:#c4f2d6}
+.tile.sleepb{background:linear-gradient(135deg,#3a2a0c,#7a5410);border:0}
+.tile.sleepb small{color:#f6dfae}
+.tile.wide{grid-column:1/-1;min-height:84px;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
+
+/* small app tiles */
+.app{border-radius:18px;background:var(--card);border:1px solid var(--line);min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .1s,opacity .2s}
+.app:active{transform:scale(.95)}
+.app .ic{font-size:28px;line-height:1}
+.app span{font-size:13px;font-weight:600;line-height:1.2}
+.app.danger{background:#25151a;border-color:rgba(255,69,58,.25)}
+.app.danger span{color:#ff8a80}
+
+/* music card */
+.media{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px}
+.mbtn{height:62px;border-radius:16px;background:var(--card2);font-size:24px;transition:transform .1s}
+.mbtn.big{background:#e9ecf3;color:#0b0d12;font-size:26px}
+.mbtn:active{transform:scale(.94)}
+.vol{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--card2);border-radius:16px;padding:6px 6px 6px 14px;min-height:60px}
+.vol .vi{font-size:18px;flex:none}
+.vnum{flex:none;width:3.2em;text-align:right;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.vmute{width:48px;height:48px;flex:none;border-radius:12px;background:var(--card);font-size:19px}
+.vslider{flex:1;height:44px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;touch-action:pan-y}
+.vslider::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) var(--p,30%),#343a4b var(--p,30%))}
+.vslider::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.vslider::-moz-range-track{height:8px;border-radius:4px;background:#343a4b}
+.vslider::-moz-range-progress{height:8px;border-radius:4px;background:var(--blue)}
+.vslider::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
+
+/* chips */
+.chip{min-height:48px;border-radius:14px;padding:0 8px;font-weight:600;font-size:15px;background:var(--card);border:1px solid var(--line);transition:transform .1s}
+.chip:active{transform:scale(.95)}
+.chip.ghost{color:var(--mute)}
+.msgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .msgf{display:flex;gap:8px;margin-top:8px}
-.msgf input{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid #2b3040;background:var(--card);color:var(--ink);font-size:16px;font-family:inherit;padding:0 14px;-webkit-user-select:text;user-select:text}
-.msgf button{height:48px;border:0;border-radius:14px;padding:0 18px;background:var(--blue);color:#fff;font-weight:600;font-size:16px;font-family:inherit}
-main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
-.shortsbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(488px,calc(100% - 32px));height:64px;border:0;border-radius:20px;background:#ff3b30;color:#fff;font:700 19px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:0 10px 30px rgba(255,59,48,.35);z-index:5;cursor:pointer}
-.shortsbtn span{font-size:16px;margin-right:6px}
-.shortsbtn:active{transform:translateX(-50%) scale(.97)}
-.sremote{position:fixed;inset:0;z-index:20;background:#0a0b0f;display:none;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);touch-action:none}
-.sremote.show{display:flex}
-.shead{display:flex;align-items:center;justify-content:space-between;font-size:20px}
-.shead b{color:#ff4e45}
-.sx{width:48px;height:48px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font-size:20px}
-.sbig{flex:1;min-height:0;border:0;border-radius:26px;background:var(--card);color:var(--ink);font:600 18px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform .1s}
-.sbig .ar{font-size:54px;line-height:1}
-.sbig.mid{flex:1.3;background:#2a1517}
-.sbig:active{transform:scale(.97)}
-.sbig.run{outline:3px solid #ff4e45}
-.svol{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.svol button{height:64px;border:0;border-radius:18px;background:var(--card);color:var(--ink);font-size:26px}
-.svol button.run{outline:2px solid #ff4e45}
-.vol{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--card);border-radius:18px;padding:8px 8px 8px 14px;min-height:64px}
-.vol .vi{font-size:20px}
-.vol .vnum{min-width:3.2em;text-align:right;font-size:18px;font-variant-numeric:tabular-nums}
-.vmute{width:48px;height:48px;flex:none;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font-size:20px}
-.vmute.run{outline:2px solid var(--blue)}
-.vslider{flex:1;min-width:0;height:44px;-webkit-appearance:none;appearance:none;background:transparent;touch-action:pan-y}
-.vslider::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--blue) var(--p,30%),#2b3040 var(--p,30%))}
-.vslider::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.vslider::-moz-range-track{height:10px;border-radius:5px;background:#2b3040}
-.vslider::-moz-range-progress{height:10px;border-radius:5px;background:var(--blue)}
-.vslider::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:#fff}
-.sremote .vol{margin-top:0}
-.shint{margin:0;text-align:center;color:var(--mute);font-size:13px}
-#toast{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important;z-index:30}
+.msgf input{flex:1;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-family:inherit;padding:0 14px;-webkit-user-select:text;user-select:text}
+.msgf input::placeholder{color:#677086}
+.msgf button{height:50px;border-radius:14px;padding:0 18px;background:var(--blue);color:#fff;font-weight:600;flex:none}
 .note{color:var(--mute);font-size:13px;margin:24px 4px 0;line-height:1.5}
-@media(prefers-reduced-motion:reduce){.btn,.btn.run::after,#toast{transition:none;animation:none}}
+
+/* running + asleep states */
+.run{outline:2px solid var(--blue);outline-offset:2px}
+.tile.run::after{content:"";position:absolute;top:14px;right:14px;width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+body.asleep .awake-only{opacity:.4}
+
+/* bottom bar (Shorts mode) — a solid fade so page content never shows through it */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:18px 16px calc(var(--sb) + 14px);background:linear-gradient(to bottom,rgba(11,13,18,0),var(--bg) 34%);pointer-events:none}
+.shortsbtn{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:488px;margin:0 auto;height:60px;border-radius:18px;background:var(--yt);color:#fff;font-weight:700;font-size:18px;box-shadow:0 10px 30px rgba(255,59,48,.3)}
+.shortsbtn:active{transform:scale(.98)}
+
+/* Shorts remote (full screen) */
+.sremote{position:fixed;inset:0;z-index:50;background:#08090c;display:none;flex-direction:column;gap:12px;padding:calc(var(--st) + 12px) 16px calc(var(--sb) + 14px);touch-action:none}
+.sremote.show{display:flex}
+.shead{display:flex;align-items:center;justify-content:space-between}
+.shead b{color:var(--yt);font-size:20px}
+.sx{width:48px;height:48px;border-radius:14px;background:var(--card2);font-size:20px}
+.sbig{flex:1;min-height:90px;border-radius:26px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .1s}
+.sbig .ar{font-size:52px;line-height:1}
+.sbig.mid{flex:1.3;background:#2a1517;border-color:rgba(255,59,48,.25)}
+.sbig:active{transform:scale(.97)}
+.sbig.run{outline:3px solid var(--yt)}
+.sremote .vol{margin-top:0;background:var(--card)}
+.sremote .vmute{background:var(--card2)}
+.shint{margin:0;text-align:center;color:var(--mute);font-size:13px}
+
+/* confirm sheet: always on top of the bottom bar and Shorts mode */
+body.modal .bar{visibility:hidden}
+.confirm{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center;padding:16px 16px calc(var(--sb) + 16px)}
+.confirm.show{display:flex}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 20px 20px;width:100%;max-width:520px;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.sheet .si{font-size:34px;line-height:1}
+.sheet h3{margin:10px 0 6px;font-size:20px}
+.sheet p{margin:0 0 18px;color:var(--mute);font-size:15px}
+.sheet .row{display:flex;gap:10px}
+.sheet button{flex:1;min-height:54px;border-radius:14px;font-weight:600;font-size:17px;background:var(--card2)}
+.sheet button.go{background:var(--blue);color:#fff}
+.sheet button.go.danger{background:var(--red)}
+
+/* toast: top of the screen, above everything, never covers the bottom buttons */
+#toast{position:fixed;left:50%;top:calc(var(--st) + 12px);z-index:70;transform:translate(-50%,-20px);background:#fff;color:#111;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* phone turned sideways: Shorts buttons side by side so everything fits */
+@media(max-height:520px) and (orientation:landscape){
+  .sremote.show{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .shead,.sremote .vol{grid-column:1/-1}
+  .sbig{min-height:0}
+  .sbig .ar{font-size:40px}
+  .shint{display:none}
+}
+@media(max-width:350px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:26px}.g4 .chip{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <main>
 <header>
-<h1>PC Remote</h1>
+<div><h1>PC Remote</h1><div class="sub">Adam's room</div></div>
 <div class="pill" id="pill"><span class="dot"></span><span id="pillT">Connecting…</span></div>
 </header>
 
-<div class="grid">
-<button class="btn big" data-pc="ready"><span class="ic">🎮</span><span><b>Gaming</b><small>Adam's account · Chrome + Call of Duty</small></span></button>
-<button class="btn wake" data-pc="wake"><span class="ic">⚡</span><span><b>Wake PC</b><small>Turn on and sign in</small></span></button>
-<button class="btn sleepb" data-pc="sleep" data-ask="Put the PC to sleep?"><span class="ic">🌙</span><span><b>Sleep</b><small>PC goes to sleep</small></span></button>
+<div class="g2">
+<button class="tile hero" data-pc="ready"><span class="ic">🎮</span><span><b>Gaming</b><small>Your account · Chrome + Call of Duty</small></span></button>
+<button class="tile wake" data-pc="wake"><span class="ic">⚡</span><span><b>Wake PC</b><small>Turn on and sign in</small></span></button>
+<button class="tile sleepb awake-only" data-pc="sleep" data-ask="sleep"><span class="ic">🌙</span><span><b>Sleep</b><small>PC goes to sleep</small></span></button>
 </div>
 
 <h2>Music &amp; volume</h2>
-<div class="row3">
-<button class="sm" data-pc="prev" aria-label="Previous">⏮</button>
-<button class="sm" data-pc="play" aria-label="Play or pause">⏯</button>
-<button class="sm" data-pc="next" aria-label="Next">⏭</button>
+<div class="card awake-only">
+<div class="media">
+<button class="mbtn" data-pc="prev" aria-label="Previous">⏮</button>
+<button class="mbtn big" data-pc="play" aria-label="Play or pause">⏯</button>
+<button class="mbtn" data-pc="next" aria-label="Next">⏭</button>
 </div>
 <div class="vol">
 <span class="vi">🔊</span>
@@ -121,34 +170,35 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 <b class="vnum">30%</b>
 <button class="vmute" data-pc="mute" aria-label="Mute">🔇</button>
 </div>
+</div>
 
 <h2>Sleep timer</h2>
-<div class="row4">
+<div class="g4 awake-only">
 <button class="chip" data-pc="t15">15 min</button>
 <button class="chip" data-pc="t30">30 min</button>
 <button class="chip" data-pc="t60">1 hour</button>
-<button class="chip off" data-pc="t0">Cancel</button>
+<button class="chip ghost" data-pc="t0">Cancel</button>
 </div>
 
-<h2>Open an app</h2>
-<div class="grid">
-<button class="btn" data-pc="cod"><span class="ic">🔫</span><span><b>Call of Duty</b><small>Just the game</small></span></button>
-<button class="btn" data-pc="chrome"><span class="ic">🌐</span><span><b>Chrome</b><small>On the 2nd monitor</small></span></button>
-<button class="btn" data-pc="youtube"><span class="ic">▶️</span><span><b>YouTube</b><small>In your browser</small></span></button>
-<button class="btn" data-pc="spotify"><span class="ic">🎧</span><span><b>Spotify</b><small>In your browser</small></span></button>
-<button class="btn" data-pc="discord"><span class="ic">💬</span><span><b>Discord</b><small>App or web</small></span></button>
-<button class="btn danger" data-pc="close" data-ask="Close the app that's in front (like the game)? Unsaved stuff is lost."><span class="ic">✖️</span><span><b>Close game</b><small>Closes the app in front</small></span></button>
+<h2>Apps</h2>
+<div class="g3">
+<button class="app" data-pc="cod"><span class="ic">🔫</span><span>Call of Duty</span></button>
+<button class="app" data-pc="chrome"><span class="ic">🌐</span><span>Chrome</span></button>
+<button class="app" data-pc="youtube"><span class="ic">▶️</span><span>YouTube</span></button>
+<button class="app" data-pc="spotify"><span class="ic">🎧</span><span>Spotify</span></button>
+<button class="app" data-pc="discord"><span class="ic">💬</span><span>Discord</span></button>
+<button class="app danger awake-only" data-pc="close" data-ask="close"><span class="ic">✖️</span><span>Close game</span></button>
 </div>
 
-<h2>Switch account</h2>
-<div class="grid">
-<button class="btn" data-pc="adamacct" data-ask="Switch the PC to Adam's account?"><span class="ic">🙋</span><span><b>Adam</b><small>Switch only</small></span></button>
-<button class="btn dad" data-pc="dadacct" data-ask="Switch the PC to Dad's account?"><span class="ic">👨</span><span><b>Dad</b><small>Switch only</small></span></button>
-<button class="btn dad big" style="background:var(--card2)" data-pc="dad" data-ask="Switch to Dad's account and open Mortal Shell?"><span class="ic">⚔️</span><span><b>Dad + Mortal Shell</b><small style="color:var(--mute)">Switch to Dad's account, then start the game</small></span></button>
+<h2>Accounts</h2>
+<div class="g2">
+<button class="tile" data-pc="adamacct" data-ask="adamacct"><span class="ic">🙋</span><span><b>Adam</b><small>Switch only</small></span></button>
+<button class="tile" data-pc="dadacct" data-ask="dadacct"><span class="ic">👨</span><span><b>Dad</b><small>Switch only</small></span></button>
+<button class="tile wide" data-pc="dad" data-ask="dad"><span class="ic">⚔️</span><span><b>Dad + Mortal Shell</b><small>Switch to Dad's account, then start the game</small></span></button>
 </div>
 
 <h2>Message the kitchen</h2>
-<div class="row2">
+<div class="msgs">
 <button class="chip" data-msg="Coming down!">Coming down!</button>
 <button class="chip" data-msg="Can you bring me a snack? 🙏">Snack please 🙏</button>
 <button class="chip" data-msg="Is dinner ready?">Dinner ready?</button>
@@ -156,12 +206,12 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 </div>
 <form class="msgf" id="msgf"><input id="msg" type="text" maxlength="140" placeholder="Type a message…" autocomplete="off" aria-label="Message to the kitchen"><button type="submit">Send</button></form>
 
-<p class="note">Gaming, Sleep, Adam and Dad also switch your room iPad to the same mode. Works from anywhere through your PC Helper. Long actions like Gaming take about a minute, so tap once and wait. Add this page to your Home Screen: Share → Add to Home Screen.</p>
+<p class="note">Gaming, Sleep, Adam and Dad also switch your room iPad to the same mode. Long actions like Gaming take about a minute, so tap once and wait.</p>
 </main>
 
-<button class="shortsbtn" id="openShorts"><span>▶</span> Shorts mode</button>
+<div class="bar"><button class="shortsbtn" id="openShorts"><span>▶</span> Shorts mode</button></div>
 
-<div class="sremote" id="sremote" role="dialog" aria-label="Shorts remote">
+<div class="sremote" id="sremote" role="dialog" aria-modal="true" aria-label="Shorts remote">
 <div class="shead"><b>Shorts remote</b><button class="sx" id="closeShorts" aria-label="Close">✕</button></div>
 <button class="sbig" data-pc="up"><span class="ar">⬆</span>Previous</button>
 <button class="sbig mid" data-pc="play"><span class="ar">⏯</span>Pause / play</button>
@@ -172,11 +222,15 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 <b class="vnum">30%</b>
 <button class="vmute" data-pc="mute" aria-label="Mute">🔇</button>
 </div>
-<p class="shint">Tip: swipe up on the screen for the next short, swipe down to go back</p>
+<p class="shint">Swipe up for the next short, down to go back</p>
 </div>
 
-<div id="toast"></div>
-<div class="confirm" id="confirm"><div class="sheet"><p id="cq"></p><div class="row"><button id="cno">Cancel</button><button class="go" id="cyes">Do it</button></div></div></div>
+<div class="confirm" id="confirm" role="dialog" aria-modal="true" aria-labelledby="ct"><div class="sheet">
+<div class="si" id="ci"></div><h3 id="ct"></h3><p id="cp"></p>
+<div class="row"><button id="cno">Cancel</button><button class="go" id="cyes">Do it</button></div>
+</div></div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 {
@@ -189,34 +243,44 @@ const SEQ = {
   adamacct: 'wake,w1000,winl,w2500,space,w1500,enter,w8000,hotf9,w300,hotf9,w10000,enter,w3000,enter,w3000,enter',
   dadacct:  'wake,w1000,winl,w2500,space,w1500,enter,w8000,hotf6,w300,hotf6,w10000,enter,w3000,enter,w3000,enter',
   // phone extras: "hk" + key = Ctrl+Alt+Shift+key, caught by the PC's key listener
-  play:'hkp', next:'hkn', prev:'hkb', volup:'hku', voldown:'hkj', mute:'hkm', close:'hkq',
+  play:'hkp', next:'hkn', prev:'hkb', mute:'hkm', close:'hkq',
   t15:'hk1', t30:'hk3', t60:'hk6', t0:'hk0',
   youtube:'signin,hky', spotify:'signin,hko', discord:'signin,hkk'
 };
 // these only make sense while the PC is on
-const NEEDS_AWAKE = ['vol','up','down','space','play','next','prev','volup','voldown','mute','close','t15','t30','t60','t0'];
+const NEEDS_AWAKE = ['vol','up','down','play','next','prev','mute','close','sleep','t15','t30','t60','t0'];
 // buttons that also switch the room iPad to the same mode
 const MODE = { ready:'gaming', sleep:'sleep', adamacct:'adam', dadacct:'dad' };
-const MSG = { ready:'Getting your PC ready…', wake:'Waking the PC…', sleep:'Putting the PC to sleep…', cod:'Launching Call of Duty…', chrome:'Opening Chrome…', adamacct:"Switching to Adam's account…", dadacct:"Switching to Dad's account…", dad:"Dad's account, then Mortal Shell…",
-  play:'⏯', next:'⏭ Next', prev:'⏮ Previous', volup:'🔊 Louder', voldown:'🔉 Quieter', mute:'🔇 Mute on/off', close:'Closing the app in front…',
+const MSG = { ready:'Getting your PC ready…', wake:'Waking the PC…', sleep:'Putting the PC to sleep…', cod:'Launching Call of Duty…', chrome:'Opening Chrome…',
+  adamacct:"Switching to Adam's account…", dadacct:"Switching to Dad's account…", dad:"Dad's account, then Mortal Shell…",
+  play:'⏯ Play / pause', next:'⏭ Next', prev:'⏮ Previous', mute:'🔇 Mute on/off', close:'Closing the app in front…',
   t15:'PC sleeps in 15 min', t30:'PC sleeps in 30 min', t60:'PC sleeps in 1 hour', t0:'Sleep timer cancelled',
   youtube:'Opening YouTube…', spotify:'Opening Spotify…', discord:'Opening Discord…',
-  up:'⬆️ Previous short', down:'⬇️ Next short', space:'⏯ Pause / play' };
+  up:'⬆ Previous short', down:'⬇ Next short' };
 // roughly how long each action keeps the PC Helper busy (ms), so we don't send another on top
 const BUSY = { ready:60000, dad:75000, adamacct:32000, dadacct:32000, wake:8000, cod:14000, chrome:14000, sleep:4000,
-  play:700, next:700, prev:700, volup:700, voldown:700, mute:700, close:2000, t15:1500, t30:1500, t60:1500, t0:1500,
-  youtube:12000, spotify:12000, discord:12000, up:500, down:500, space:500, vol:2800 };
+  play:700, next:700, prev:700, mute:700, close:2000, t15:1500, t30:1500, t60:1500, t0:1500,
+  youtube:12000, spotify:12000, discord:12000, up:500, down:500, vol:2800 };
+// what the confirm sheet says for each risky button
+const ASK = {
+  sleep:    ['🌙', 'Put the PC to sleep?', 'Anything open stays open. Wake it again any time.', false],
+  close:    ['✖️', 'Close the game?', 'This closes the app in front. Anything not saved is lost.', true],
+  adamacct: ['🙋', "Switch to Adam's account?", "Dad's account stays signed in in the background.", false],
+  dadacct:  ['👨', "Switch to Dad's account?", "Your account stays signed in in the background.", false],
+  dad:      ['⚔️', 'Dad + Mortal Shell?', "Switches to Dad's account, then starts Mortal Shell.", false]
+};
 
 const $ = id => document.getElementById(id);
 let sb = null, kchan = null, chan = null, online = false, awake = false, seen = 0, busyUntil = 0, busyBtn = null;
 const waiting = {};
 
-function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2600); }
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 
 function pill(){
-  const fresh = Date.now() - seen < 45000, p = $('pill');
-  p.className = 'pill ' + (!online || !fresh ? 'off' : awake ? 'on' : 'sleep');
+  const fresh = Date.now() - seen < 45000;
+  $('pill').className = 'pill ' + (!online || !fresh ? 'off' : awake ? 'on' : 'sleep');
   $('pillT').textContent = !online ? 'Offline' : !fresh ? 'Helper not seen' : awake ? 'PC on' : 'PC asleep';
+  document.body.classList.toggle('asleep', online && fresh && !awake);
 }
 
 function connect(){
@@ -233,12 +297,12 @@ function connect(){
   chan.subscribe(st => { online = st === 'SUBSCRIBED'; if (online) ping(); pill(); });
 }
 function ping(){ if (online && chan) chan.send({ type:'broadcast', event:'pc', payload:{ a:'status' } }); }
-setInterval(()=>{ ping(); pill(); }, 20000);
-document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) { ping(); pill(); } });
+setInterval(() => { ping(); pill(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { ping(); pill(); } });
 
 function setBusy(btn, ms){
   busyUntil = Date.now() + ms; busyBtn = btn; btn.classList.add('run');
-  setTimeout(()=>{ if (busyBtn === btn) { btn.classList.remove('run'); busyBtn = null; } }, ms);
+  setTimeout(() => { if (busyBtn === btn) { btn.classList.remove('run'); busyBtn = null; } }, ms);
 }
 
 function send(a, btn){
@@ -252,19 +316,26 @@ function send(a, btn){
   if (navigator.vibrate) navigator.vibrate(15);
   toast(MSG[a] || 'Sent');
   setBusy(btn, BUSY[a] || 8000);
-  waiting[id] = setTimeout(()=>{ delete waiting[id]; busyUntil = 0; btn.classList.remove('run'); toast("The PC Helper didn't answer. Is it plugged in?"); }, 6000);
+  waiting[id] = setTimeout(() => { delete waiting[id]; busyUntil = 0; btn.classList.remove('run'); toast("The PC Helper didn't answer. Is it plugged in?"); }, 6000);
 }
 
+// ---- confirm sheet ----
 let pending = null;
-function ask(q, fn){ $('cq').textContent = q; pending = fn; $('confirm').classList.add('show'); }
-$('cno').onclick = ()=>{ $('confirm').classList.remove('show'); pending = null; };
-$('cyes').onclick = ()=>{ $('confirm').classList.remove('show'); if (pending) pending(); pending = null; };
-$('confirm').onclick = e => { if (e.target.id === 'confirm') $('cno').onclick(); };
+function closeAsk(){ $('confirm').classList.remove('show'); document.body.classList.remove('modal'); pending = null; }
+function ask(key, fn){
+  const [ic, title, text, danger] = ASK[key];
+  $('ci').textContent = ic; $('ct').textContent = title; $('cp').textContent = text;
+  $('cyes').classList.toggle('danger', !!danger);
+  pending = fn; document.body.classList.add('modal'); $('confirm').classList.add('show');
+}
+$('cno').onclick = closeAsk;
+$('cyes').onclick = () => { const fn = pending; closeAsk(); if (fn) fn(); };
+$('confirm').onclick = e => { if (e.target.id === 'confirm') closeAsk(); };
 
 document.querySelectorAll('[data-pc]').forEach(b => {
   b.onclick = () => {
     const a = b.dataset.pc, q = b.dataset.ask;
-    if (q) ask(q, ()=>send(a, b)); else send(a, b);
+    if (q && ASK[q]) ask(q, () => send(a, b)); else send(a, b);
   };
 });
 
@@ -304,12 +375,15 @@ showVol(vol);
 
 // ---- Shorts mode: a full-screen remote (it only presses keys, it doesn't open anything) ----
 const sr = $('sremote');
-$('openShorts').onclick = () => { sr.classList.add('show'); };
+$('openShorts').onclick = () => { closeAsk(); sr.classList.add('show'); };
 $('closeShorts').onclick = () => { sr.classList.remove('show'); };
-// swipe like on a phone: up = next short, down = previous
-// (works on top of the big buttons too; a swipe doesn't also count as a tap)
+// swipe like on a phone: up = next short, down = previous.
+// Works on top of the big buttons; a swipe doesn't also count as a tap. Not on the volume row.
 let ty = null, tx = null, swiped = false;
-sr.addEventListener('touchstart', e => { if (e.target.closest('.sx')) { ty = null; return; } ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive:true });
+sr.addEventListener('touchstart', e => {
+  if (e.target.closest('.sx, .vol')) { ty = null; return; }
+  ty = e.touches[0].clientY; tx = e.touches[0].clientX;
+}, { passive:true });
 sr.addEventListener('touchend', e => {
   if (ty === null) return;
   const dy = e.changedTouches[0].clientY - ty, dx = e.changedTouches[0].clientX - tx; ty = null;
@@ -319,6 +393,7 @@ sr.addEventListener('touchend', e => {
   send(dy < 0 ? 'down' : 'up', b);
 });
 sr.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAsk(); sr.classList.remove('show'); } });
 
 connect();
 }
