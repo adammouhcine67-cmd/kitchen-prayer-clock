@@ -62,12 +62,24 @@ h2{font-size:13px;font-weight:600;color:var(--mute);margin:22px 4px 10px}
 .msgf input{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid #2b3040;background:var(--card);color:var(--ink);font-size:16px;font-family:inherit;padding:0 14px;-webkit-user-select:text;user-select:text}
 .msgf button{height:48px;border:0;border-radius:14px;padding:0 18px;background:var(--blue);color:#fff;font-weight:600;font-size:16px;font-family:inherit}
 main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
-.shorts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:min(488px,calc(100% - 32px));display:flex;align-items:center;gap:8px;padding:8px;border-radius:22px;background:rgba(30,33,44,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.45);z-index:5}
-.shorts .sl{font-weight:700;font-size:14px;padding:0 8px 0 10px;color:#ff4e45}
-.shorts button{flex:1;height:56px;border:0;border-radius:16px;background:var(--card2);color:var(--ink);font-size:24px;cursor:pointer;transition:transform .1s}
-.shorts button:active{transform:scale(.92)}
-.shorts button.run{outline:2px solid #ff4e45}
-#toast{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important}
+.shortsbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(488px,calc(100% - 32px));height:64px;border:0;border-radius:20px;background:#ff3b30;color:#fff;font:700 19px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:0 10px 30px rgba(255,59,48,.35);z-index:5;cursor:pointer}
+.shortsbtn span{font-size:16px;margin-right:6px}
+.shortsbtn:active{transform:translateX(-50%) scale(.97)}
+.sremote{position:fixed;inset:0;z-index:20;background:#0a0b0f;display:none;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);touch-action:none}
+.sremote.show{display:flex}
+.shead{display:flex;align-items:center;justify-content:space-between;font-size:20px}
+.shead b{color:#ff4e45}
+.sx{width:48px;height:48px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font-size:20px}
+.sbig{flex:1;min-height:0;border:0;border-radius:26px;background:var(--card);color:var(--ink);font:600 18px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform .1s}
+.sbig .ar{font-size:54px;line-height:1}
+.sbig.mid{flex:1.3;background:#2a1517}
+.sbig:active{transform:scale(.97)}
+.sbig.run{outline:3px solid #ff4e45}
+.svol{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.svol button{height:64px;border:0;border-radius:18px;background:var(--card);color:var(--ink);font-size:26px}
+.svol button.run{outline:2px solid #ff4e45}
+.shint{margin:0;text-align:center;color:var(--mute);font-size:13px}
+#toast{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important;z-index:30}
 .note{color:var(--mute);font-size:13px;margin:24px 4px 0;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.btn,.btn.run::after,#toast{transition:none;animation:none}}
 </style>
@@ -132,12 +144,20 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 <p class="note">Gaming, Sleep, Adam and Dad also switch your room iPad to the same mode. Works from anywhere through your PC Helper. Long actions like Gaming take about a minute, so tap once and wait. Add this page to your Home Screen: Share → Add to Home Screen.</p>
 </main>
 
-<nav class="shorts" aria-label="YouTube Shorts controls">
-<span class="sl">Shorts</span>
-<button data-pc="up" aria-label="Previous short">⬆️</button>
-<button data-pc="space" aria-label="Pause or play">⏯</button>
-<button data-pc="down" aria-label="Next short">⬇️</button>
-</nav>
+<button class="shortsbtn" id="openShorts"><span>▶</span> Shorts mode</button>
+
+<div class="sremote" id="sremote" role="dialog" aria-label="Shorts remote">
+<div class="shead"><b>Shorts remote</b><button class="sx" id="closeShorts" aria-label="Close">✕</button></div>
+<button class="sbig" data-pc="up"><span class="ar">⬆</span>Previous</button>
+<button class="sbig mid" data-pc="space"><span class="ar">⏯</span>Pause / play</button>
+<button class="sbig" data-pc="down"><span class="ar">⬇</span>Next</button>
+<div class="svol">
+<button data-pc="voldown" aria-label="Volume down">🔉</button>
+<button data-pc="mute" aria-label="Mute">🔇</button>
+<button data-pc="volup" aria-label="Volume up">🔊</button>
+</div>
+<p class="shint">Tip: swipe up on the screen for the next short, swipe down to go back</p>
+</div>
 
 <div id="toast"></div>
 <div class="confirm" id="confirm"><div class="sheet"><p id="cq"></p><div class="row"><button id="cno">Cancel</button><button class="go" id="cyes">Do it</button></div></div></div>
@@ -244,6 +264,24 @@ function sendKitchen(text){
 }
 document.querySelectorAll('[data-msg]').forEach(b => { b.onclick = () => sendKitchen(b.dataset.msg); });
 $('msgf').addEventListener('submit', e => { e.preventDefault(); sendKitchen($('msg').value); $('msg').value = ''; $('msg').blur(); });
+
+// ---- Shorts mode: a full-screen remote (it only presses keys, it doesn't open anything) ----
+const sr = $('sremote');
+$('openShorts').onclick = () => { sr.classList.add('show'); };
+$('closeShorts').onclick = () => { sr.classList.remove('show'); };
+// swipe like on a phone: up = next short, down = previous
+// (works on top of the big buttons too; a swipe doesn't also count as a tap)
+let ty = null, tx = null, swiped = false;
+sr.addEventListener('touchstart', e => { if (e.target.closest('.sx')) { ty = null; return; } ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive:true });
+sr.addEventListener('touchend', e => {
+  if (ty === null) return;
+  const dy = e.changedTouches[0].clientY - ty, dx = e.changedTouches[0].clientX - tx; ty = null;
+  if (Math.abs(dy) < 60 || Math.abs(dy) < Math.abs(dx)) return;
+  swiped = true; setTimeout(() => { swiped = false; }, 500);
+  const b = sr.querySelector(dy < 0 ? '[data-pc="down"]' : '[data-pc="up"]');
+  send(dy < 0 ? 'down' : 'up', b);
+});
+sr.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
 
 connect();
 }
