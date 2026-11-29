@@ -11,6 +11,7 @@
 #   Q close the app in front (the game)
 #   Y YouTube   O Spotify   K Discord
 #   1 sleep in 15 min   3 sleep in 30 min   6 sleep in 60 min   0 cancel the sleep timer
+#   V then 3 digits = set the exact volume (V 0 4 5 = 45%)
 
 $dir = Join-Path $env:LOCALAPPDATA 'PCHelper'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
@@ -60,6 +61,39 @@ function CloseFront {
   if (-not $p -or $keep -contains $p.ProcessName) { Log "close: nothing to close ($($p.ProcessName))"; return }
   Log "close: $($p.ProcessName)"; Stop-Process -Id $procId -Force
 }
+# exact volume: the phone sends V then three digits, e.g. V 0 4 5 = 45%
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+namespace PCHAudio {
+[Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioEndpointVolume {
+  int f(); int g(); int h(); int i();
+  int SetMasterVolumeLevelScalar(float level, Guid ctx);
+  int j();
+  int GetMasterVolumeLevelScalar(out float level);
+  int k(); int l(); int m(); int n();
+  int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, Guid ctx);
+}
+[Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDevice { int Activate(ref Guid id, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+[Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDeviceEnumerator { int f(); int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice dev); }
+[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator { }
+public static class Vol {
+  public static void Set(int percent) {
+    var en = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+    IMMDevice dev; Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0, 1, out dev));
+    Guid iid = typeof(IAudioEndpointVolume).GUID; object o;
+    Marshal.ThrowExceptionForHR(dev.Activate(ref iid, 23, IntPtr.Zero, out o));
+    var v = (IAudioEndpointVolume)o;
+    v.SetMute(false, Guid.Empty);
+    v.SetMasterVolumeLevelScalar(Math.Max(0, Math.Min(100, percent)) / 100f, Guid.Empty);
+  }
+}
+}
+"@
+$volMode = $false; $volDigits = ''; $volAt = [DateTime]::MinValue
+
 $timerFile = Join-Path $dir 'sleep-timer.pid'
 function CancelTimer {
   if (Test-Path $timerFile) {
@@ -93,7 +127,9 @@ $instant = @{
   0x30 = { CancelTimer; Log "sleep timer cancelled" }   # 0
 }
 
-foreach ($vk in @($map.Keys) + @($instant.Keys)) {
+# V (start exact volume) and every digit, so all three volume digits reach the listener
+$volKeys = @(0x56) + (0x30..0x39 | Where-Object { -not $instant.ContainsKey($_) })
+foreach ($vk in @($map.Keys) + @($instant.Keys) + $volKeys) {
   $ok = [PCH.Keys]::RegisterHotKey([IntPtr]::Zero, [int]$vk, [uint32]$mods, [uint32]$vk)
   Log ("register 0x{0:X2}: {1} (error {2})" -f $vk, $ok, [Runtime.InteropServices.Marshal]::GetLastWin32Error())
 }
@@ -117,6 +153,17 @@ while ($true) {
   while ([PCH.Keys]::PeekMessage([ref]$m, [IntPtr]::Zero, 0, 0, 1)) {   # PM_REMOVE
     if ($m.message -eq 0x0312) {                                          # WM_HOTKEY
       $vk = [int]$m.wParam; $now = Get-Date
+      # exact volume: V then three digits (digits then don't start the sleep timer)
+      if ($vk -eq 0x56) { $volMode = $true; $volDigits = ''; $volAt = $now; continue }
+      if ($volMode -and ($now - $volAt).TotalSeconds -gt 8) { $volMode = $false }
+      if ($volMode -and $vk -ge 0x30 -and $vk -le 0x39) {
+        $volDigits += [string]($vk - 0x30); $volAt = $now
+        if ($volDigits.Length -eq 3) {
+          $volMode = $false
+          try { [PCHAudio.Vol]::Set([int]$volDigits); Log "volume $([int]$volDigits)%" } catch { Log "ERROR volume: $($_.Exception.Message)" }
+        }
+        continue
+      }
       if ($instant.ContainsKey($vk)) {
         Log ("key 0x{0:X2}" -f $vk)
         try { & $instant[$vk] } catch { Log "ERROR: $($_.Exception.Message)" }
